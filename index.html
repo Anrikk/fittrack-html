@@ -9,6 +9,7 @@ dialog{border:none;border-radius:26px 26px 0 0;color:inherit;width:min(100%,530p
 [aria-invalid=true]{outline:2px solid #bb4f34}
 dialog{scroll-padding-bottom:102px}.pair>label{flex:1 1 0}.exercise{padding:10px}.list{overflow-wrap:anywhere}
 @media(max-width:370px){.logo{font-size:23px}.date{font-size:12px}.pair{gap:6px}}
+.series{display:grid;grid-template-columns:26px 1fr 1fr 50px;gap:8px;align-items:center;text-align:center}.series button{padding:0;font-size:21px}.series input{text-align:center}.complete input{background:#e8f7da;color:#34572a}article h2,h1{overflow-wrap:anywhere}nav{gap:1px}nav button{font-size:10px}nav span{width:44px}button[data-a=finish]{position:sticky;bottom:calc(83px + env(safe-area-inset-bottom));box-shadow:0 3px 14px #0001}
 </style></head><body><aside id="warn" hidden></aside><main></main><nav></nav><dialog></dialog><div id="toast" hidden role="status"></div>
 <script>
 'use strict'
@@ -120,6 +121,7 @@ function diary(){
 let mon=shift(day,-((date(day).getDay()+6)%7)),week=Array.from({length:7},(_,i)=>shift(mon,i)),n=sum(week.map(s=>value('gym',s)||0)),goal=data.goals.gym,d=get()
 return `<div class="week">${week.map((s,i)=>btn('day '+s,'<small>'+'LMXJVSD'[i]+'</small>'+date(s).getDate(),(s===day?'active ':'')+(data.days[s]?'dot':''),fmt(s))).join('')}</div>
 <div class="hero"><canvas width="1000" height="540" aria-hidden="true"></canvas><div class="label">${icon('gym')}Esta semana</div><div class="count">${n}<span> / ${goal}</span> <b>entrenos</b></div><div class="segments">${Array.from({length:goal},(_,i)=>'<i '+(i<n?'style="background:var(--lime)"':'')+'></i>').join('')}</div>${btn('edit gym',icon('plus')+'Registrar entreno','primary')}</div>
+${session?'<div style="margin-top:12px">'+btn('page 4','Continuar · '+esc(session.name)+icon('next'),'card list')+'</div>':''}
 ${section(day===today()?'Hoy':fmt(day,{day:'numeric',month:'long'}),btn('date',day===today()?'Calendario '+icon('cal'):'Cambiar fecha '+icon('cal')))}
 <div class="grid">${data.visible.map(k=>{let [title,u,t,c,b]=meta[k],v=value(k),goal=data.goals[k];return btn('edit '+k,`<div style="--t:${t};--c:${c};--bar:${b}"><div class="row"><span class="badge">${icon(k)}</span>${icon(v!=null&&k!=='food'?'next':'plus')}</div><h3>${title}</h3><div class="number">${k==='sleep'&&v!=null?Math.floor(Math.round(v*60)/60)+':'+String(Math.round(v*60)%60).padStart(2,'0'):num(v??(['water','food'].includes(k)?0:null))} <small>${goal?'/ '+num(goal):''} ${u}</small></div>${goal?'<progress aria-label="'+title+'" max="'+goal+'" value="'+(v||0)+'"></progress>':'<div style="height:17px"></div>'}</div>`,'card tile')}).join('')}</div>
 <div class="stack" style="margin-top:11px">${data.habits.filter(h=>!h.hidden).map(h=>btn('custom '+h.id,'<div>'+esc(h.name)+'<small>'+num(d[h.id])+(h.goal?' / '+num(h.goal):'')+' '+esc(h.unit)+'</small></div>'+icon('plus'),'card list')).join('')}</div>
@@ -134,8 +136,8 @@ return `<h1>Progreso</h1><div class="stack"><div class="row"><div class="chips">
 <small>${known.length?known.length+' de '+period+' días con datos. '+(total?'':'La media excluye los días sin datos.'):'Sin registros para este periodo.'} ${metric==='volume'?'Series × repeticiones × kg registrados.':''}${macros.includes(metric)?' Solo se suman los valores introducidos.':''}</small></div>
 <h2>Historial</h2>${days.reverse().filter(s=>data.days[s]).map(s=>btn('day '+s,fmt(s)+'<span>'+num(value(metric,s))+' '+unit+' '+icon('next')+'</span>','card list')).join('')||'<p>Registra tu primer día desde Diario.</p>'}</div>`}
 function templates(){return '<h1>Plantillas</h1><p>Guarda tus rutinas y platos habituales. Al registrarlos podrás ajustar las cantidades.</p>'+['gym','food'].map(k=>section(meta[k][0],btn('template '+k,icon('plus')+' Crear'))+'<div class="stack">'+(data.templates[k].map((e,i)=>entry(k,e,i,true)).join('')||btn('template '+k,'Crear '+(k==='gym'?'rutina':'comida'),'card'))+'</div>').join('')}
-function settings(){return `<h1>Ajustes</h1><div class="stack">${btn('goals','Objetivos y tarjetas '+icon('next'),'list card')}<div class="card stack"><h2>Mis hábitos</h2><p>Añade lo que quieras medir, como pasos o minutos de movilidad.</p>${data.habits.map(h=>btn('habit '+h.id,esc(h.name)+(h.hidden?' (oculto)':'')+icon('next'),'list')).join('')}${btn('habit',icon('plus')+'Crear hábito','soft')}</div><h2>Datos y copias</h2><div class="card stack"><p>${Object.keys(data.days).length} días registrados en este navegador. Si cambias de dispositivo o borras los datos de Safari puedes perderlos.</p><p>Guarda el archivo JSON en iCloud Drive. Incluye tu historial y plantillas sin cifrar. No lo subas a GitHub.</p>${btn('backup','Guardar copia','primary')}${navigator.share?btn('download','Descargar JSON directamente','soft'):''}${btn('restore','Restaurar desde archivo','soft')}<small>${backup?'Última copia solicitada el '+new Date(backup).toLocaleDateString('es-ES')+'. Comprueba que se guardó.':'Sin copias solicitadas en este navegador.'}</small></div>${rev>1&&db?btn('undo','Recuperar versión anterior','soft'):''}<p>Las copias externas son manuales. Se mostrará un aviso en el diario si han pasado siete días desde la última solicitud.</p></div>`}
-function render(){for(let k of Object.keys(meta))if(k.startsWith('custom'))delete meta[k];for(let h of data.habits)meta[h.id]=[esc(h.name),esc(h.unit)];if(!Object.prototype.hasOwnProperty.call(meta,metric))metric='gym';main.innerHTML='<header><div class="logo"><i></i>FitTrack</div>'+(!page?btn('date',(day===today()?'Hoy, ':'')+fmt(day,{day:'numeric',month:'short',year:'numeric'})+icon('down'),'date'):btn('day '+today(),'Ir a hoy','date'))+'</header>'+[diary,stats,templates,settings][page]();$('nav').innerHTML=['Diario','Progreso','Plantillas','Ajustes'].map((t,i)=>btn('page '+i,'<span>'+icon(['home','stats','book','settings'][i])+'</span>'+t,i===page?'on':'')).join('');if(!page)mountain();if(page===1)$('#metric').onchange=e=>{metric=e.target.value;render()}}
+function settings(){return `<h1>Ajustes</h1><div class="stack">${btn('goals','Objetivos y tarjetas '+icon('next'),'list card')}<div class="card stack"><h2>Mis hábitos</h2><p>Añade lo que quieras medir, como pasos o minutos de movilidad.</p>${data.habits.map(h=>btn('habit '+h.id,esc(h.name)+(h.hidden?' (oculto)':'')+icon('next'),'list')).join('')}${btn('habit',icon('plus')+'Crear hábito','soft')}</div><h2>Datos y copias</h2><div class="card stack"><p>${Object.keys(data.days).length} días registrados en este navegador. Si cambias de dispositivo o borras los datos de Safari puedes perderlos.</p><p>Guarda el archivo JSON en iCloud Drive. Incluye tu historial y plantillas sin cifrar. Finaliza el entreno antes de exportar, ya que las sesiones en curso quedan fuera de la copia. No lo subas a GitHub.</p>${btn('backup','Guardar copia','primary')}${navigator.share?btn('download','Descargar JSON directamente','soft'):''}${btn('restore','Restaurar desde archivo','soft')}<small>${backup?'Última copia solicitada el '+new Date(backup).toLocaleDateString('es-ES')+'. Comprueba que se guardó.':'Sin copias solicitadas en este navegador.'}</small></div>${rev>1&&db?btn('undo','Recuperar versión anterior','soft'):''}<p>Las copias externas son manuales. Se mostrará un aviso en el diario si han pasado siete días desde la última solicitud.</p></div>`}
+function render(){if(savedSession()){session=null;persistSession()}for(let k of Object.keys(meta))if(k.startsWith('custom'))delete meta[k];for(let h of data.habits)meta[h.id]=[esc(h.name),esc(h.unit)];if(!Object.prototype.hasOwnProperty.call(meta,metric))metric='gym';main.innerHTML='<header><div class="logo"><i></i>FitTrack</div>'+(!page?btn('date',(day===today()?'Hoy, ':'')+fmt(day,{day:'numeric',month:'short',year:'numeric'})+icon('down'),'date'):btn('day '+today(),'Ir a hoy','date'))+'</header>'+[diary,stats,templates,settings,training][page]();$('nav').innerHTML=['Diario','Entrenar','Progreso','Plantillas','Ajustes'].map((t,j)=>{let i=[0,4,1,2,3][j];return btn('page '+i,'<span>'+icon(['home','stats','book','settings','gym'][i])+'</span>'+t,i===page?'on':'')}).join('');if(!page)mountain();if(page===1)$('#metric').onchange=e=>{metric=e.target.value;render()}}
 function modal(title,html,save,label='Guardar'){
  dlg.innerHTML='<form novalidate><div class="row"><h2>'+title+'</h2>'+btn('close',icon('close'),'circle','Cerrar')+'</div>'+html+'<div class="actions"><div id="formError" role="alert" hidden></div>'+(save?'<button type="submit" class="primary">'+label+'</button>':'')+'</div></form>'
  const form=dlg.querySelector('form')
@@ -174,13 +176,13 @@ if(v!=null)$('form').insertAdjacentHTML('beforeend',btn('remove '+k,'Eliminar re
 function setRow(r={}){return '<div class="stack card exercise"><div class="pair">'+field('Ejercicio','exercise',r.name,'text','required')+btn('drop',icon('close'),'soft','Quitar ejercicio')+'</div><div class="pair">'+field('Series','n',r.n??1,'number','required pattern="[0-9]+"')+field('Reps','reps',r.reps,'number','required')+number('kg',r.kg,'Kg')+'</div></div>'}
 function editor(k,i,t=false,copy){
 let gym=k==='gym',list=data.templates[k],e=copy??(t?list:get()[k])[i]??{},edit=i!=null
-modal((edit?'Editar ':t?'Crear ':'Registrar ')+(gym?'entreno':'comida'),
+modal(t&&gym&&page===4?(edit?'Editar día':'Crear día'):(edit?'Editar ':t?'Crear ':'Registrar ')+(gym?'entreno':'comida'),
 (!edit&&!t&&list.length?'<div class="chips">'+list.map((r,j)=>btn('use '+k+' '+j,esc(r.name),'soft')).join('')+'</div>':'')+
-field(gym?'Nombre del entreno':'Comida y cantidad','name',e.name,'text','required placeholder="'+(gym?'Pierna':'Yogur con avena, 250 g')+'"')+
+field(gym?(t?'Nombre del día':'Nombre del entreno'):'Comida y cantidad','name',e.name,'text','required placeholder="'+(gym?'Pierna':'Yogur con avena, 250 g')+'"')+
 (gym?number('min',e.min,'Duración (min)')+'<div id="sets" class="stack">'+(e.sets||[]).map(setRow).join('')+'</div>'+btn('exercise',icon('plus')+'Ejercicio','soft')+'<small>Para cambiar de carga entre series, añade otra fila del mismo ejercicio.</small>':'<div class="grid">'+macros.map(m=>number(m,e[m])).join('')+'</div><small>Valores opcionales para la ración completa.</small>')+note(e.note)+(!t?'<label class="row">Guardar también como plantilla<input name="save" type="checkbox"></label>':''),
 f=>{let r={name:f.get('name').trim(),note:f.get('note')};if(!r.name)return feedback('Escribe un nombre.');for(let m of gym?['min']:macros)r[m]=val(f.get(m));if(gym){r.sets=f.getAll('exercise').map((s,j)=>({name:s.trim(),n:+f.getAll('n')[j],reps:+f.getAll('reps')[j],kg:val(f.getAll('kg')[j])}));if(r.sets.some(a=>!a.name||![a.n,a.reps].every(x=>Number.isInteger(x)&&x>0)))return feedback('Indica ejercicio, series y repeticiones enteras mayores que cero.')}
 commit(x=>{let a=(t?x.templates:(x.days[day]??=empty()))[k];a[edit?i:a.length]=r;if(f.has('save'))x.templates[k].push(r)})})
-if(edit)$('form').insertAdjacentHTML('beforeend',(t?btn('use '+k+' '+i,'Registrar el '+fmt(day),'soft'):'')+btn((t?'deltemplate ':'remove ')+k+' '+i,'Eliminar','danger'))}
+if(edit)$('form').insertAdjacentHTML('beforeend',(t&&page!==4?btn('use '+k+' '+i,'Registrar el '+fmt(day),'soft'):'')+btn((t?'deltemplate ':'remove ')+k+' '+i,'Eliminar','danger'))}
 function habit(id){
 let h=data.habits.find(r=>r.id===id)||{}
 modal(id?'Editar hábito':'Nuevo hábito',field('Nombre','name',h.name,'text','required placeholder="Pasos"')+field('Unidad','unit',h.unit,'text','required placeholder="pasos"')+number('goal',h.goal,'Objetivo diario (opcional)')+'<label class="row">Mostrar en el diario<input name="visible" type="checkbox" '+(h.hidden?'':'checked')+'></label>'+(id?'<small>Si cambias la unidad, los valores anteriores conservarán su cifra.</small>':''),f=>{
@@ -199,8 +201,67 @@ const amount=n=>n==null||Number.isFinite(n)&&n>=0,positive=n=>Number.isSafeInteg
 return x.version===1&&Array.isArray(x.habits)&&x.habits.every(h=>/^custom[0-9]+$/.test(h.id)&&str(h.id)&&str(h.name)&&str(h.unit)&&amount(h.goal))&&positive(x.goals.gym)&&x.goals.gym<=35&&Object.keys(x.goals).sort().join()==='food,gym,sleep,water'&&Object.values(x.goals).every(amount)&&Array.isArray(x.visible)&&x.visible.every(k=>keys.includes(k))&&list(x.templates)&&typeof x.days==='object'&&!Array.isArray(x.days)&&Object.entries(x.days).every(([s,d])=>/^\d{4}-\d\d-\d\d$/.test(s)&&iso(date(s))===s&&list(d)&&x.habits.every(h=>amount(d[h.id]))&&keys.slice(1).every(k=>amount(d[k]))&&(d.note==null||str(d.note)))}
 function replace(x){if(x?.version===1&&x.habits===undefined)x.habits=[];if(!valid(x))throw Error();if(confirm('Esta versión contiene '+Object.keys(x.days).length+' días. ¿Reemplazar los datos actuales y ajustes?'))commit(d=>Object.assign(d,{version:1,habits:x.habits,days:x.days,templates:x.templates,goals:x.goals,visible:x.visible}),'Datos restaurados')}
 function restore(){modal('Restaurar copia','<p>Selecciona un JSON de FitTrack. Guarda primero una copia de tus datos actuales.</p><input type="file" id="file" accept=".json,application/json">');$('#file').onchange=async e=>{if(!e.target.files[0])return;try{replace(JSON.parse(await e.target.files[0].text()))}catch{alert('Copia no válida. Los registros no han cambiado.');e.target.value=''}}}
+const draftKey=dbName+':training'
+let session=null,paused=false
+function recover(){
+ try{session=JSON.parse(localStorage.getItem(draftKey)||'null')
+ if(session&&(!Array.isArray(session.rows)||!session.rows.length))session=null
+ }catch{session=null;warn('No se pudo leer la sesión en curso.')}
+}
+function savedSession(){return session&&get(session.date).gym.some(e=>e.sessionId===session.id)}
+function persistSession(){
+ try{if(session)localStorage.setItem(draftKey,JSON.stringify(session));else localStorage.removeItem(draftKey)
+ if($('#autosave'))$('#autosave').textContent='Borrador guardado en este dispositivo'
+ }catch{warn('No se pudo guardar el borrador. Mantén abierta la página hasta finalizar.');if($('#autosave'))$('#autosave').textContent='Sin guardar. No cierres la página.'}
+}
+function startSession(j){
+ if(session)return goTrain()
+ let plan=data.templates.gym[j]
+ if(!plan.sets.length)return editor('gym',j,true)
+ if(sum(plan.sets.map(r=>r.n))>500)return alert('Revisa el número de series de la rutina.')
+ session={date:day,id:String(Date.now()),start:Date.now(),name:plan.name,note:plan.note,rows:plan.sets.flatMap((r,g)=>Array.from({length:r.n},()=>({g,name:r.name,kg:String(r.kg??''),reps:String(r.reps),done:false})))}
+ persistSession();goTrain()
+}
+function goTrain(){page=4;render();scrollTo(0,0)}
+function training(){
+ if(savedSession()){session=null;persistSession()}
+ if(!session)return '<h1>Entrenar</h1><div class="stack"><div class="row"><h2>Mis días</h2>'+btn('date',fmt(day)+icon('cal'),'soft')+'</div><p>Prepara un día con sus ejercicios, series, repeticiones y cargas. Puedes reutilizarlo cada semana.</p>'+btn('template gym',icon('plus')+' Crear día','primary')+data.templates.gym.map((p,j)=>'<article class="card stack"><div class="row"><h2>'+esc(p.name)+'</h2>'+btn('template gym '+j,'Editar','soft')+'</div><p>'+p.sets.map(r=>esc(r.name)+' · '+r.n+' × '+r.reps+(r.kg==null?'':' · '+num(r.kg)+' kg')).join('<br>')+'</p>'+btn('begin '+j,p.sets.length?'Empezar entreno':'Añadir ejercicios','primary')+'</article>').join('')+btn('edit gym','Registrar un entreno ya hecho','soft')+'</div>'
+ let s=session,done=s.rows.filter(r=>r.done).length
+ return '<h1>'+esc(s.name)+'</h1><div class="stack"><div class="card stack"><div class="row"><b>'+fmt(s.date)+'</b><strong>'+done+' / '+s.rows.length+' series</strong></div><progress style="--bar:#73ac3a;margin:0" max="'+s.rows.length+'" value="'+done+'"></progress><small id="autosave">Sesión en curso · Marca cada serie al terminarla.</small>'+(s.note?'<p>'+esc(s.note)+'</p>':'')+'</div>'+s.rows.map((r,j)=>{
+ let first=s.rows[j-1]?.g!==r.g,last=s.rows[j+1]?.g!==r.g,n=j-s.rows.findIndex(v=>v.g===r.g)+1
+ return (first?'<article class="card stack"><h2>'+esc(r.name)+'</h2><div class="series"><small>N.º</small><small>Kg</small><small>Reps</small><small>Hecha</small></div>':'')+'<div class="series '+(r.done?'complete':'')+'"><b>'+n+'</b>'+['kg','reps'].map(k=>'<input aria-label="'+k+' serie '+n+'" data-set="'+j+'" data-key="'+k+'" inputmode="'+(k==='kg'?'decimal':'numeric')+'" value="'+esc(r[k])+'" placeholder="—" '+(r.done?'readonly':'')+'>').join('')+btn('mark '+j,r.done?icon('check'):'○',r.done?'primary':'soft',r.done?'Desmarcar serie':'Completar serie')+'</div>'+(last?btn('extra '+j,icon('plus')+' Serie','soft')+'</article>':'')
+ }).join('')+btn('finish','Finalizar · '+done+' series','primary')+btn('discard','Descartar sesión','danger')+'</div>'
+}
+function parsedRow(r){
+ let kg=r.kg.trim().replace(',','.'),reps=r.reps.trim()
+ if(!/^\d+$/.test(reps)||!Number.isSafeInteger(+reps)||+reps<1||kg&&(!/^(?:\d+\.?\d{0,3}|\.\d{1,3})$/.test(kg)||!Number.isFinite(+kg)))return null
+ return {name:r.name,n:1,reps:+reps,kg:kg===''?null:+kg}
+}
+function finish(){
+ const s=session,sets=s.rows.filter(r=>r.done).map(parsedRow)
+ if(!sets.length||sets.includes(null))return alert('Marca al menos una serie válida antes de finalizar.')
+ modal('Finalizar entreno','<p>Se guardarán '+sets.length+' de '+s.rows.length+' series en el diario del '+fmt(s.date)+'. Las series sin marcar se omitirán.</p>'+number('min',Math.max(1,Math.round((Date.now()-s.start)/60000)),'Duración (min)')+note(s.note),async f=>{
+ if(!db)return feedback('No hay almacenamiento disponible. Conserva el borrador y vuelve a intentarlo.')
+ await commit(x=>{
+ let d=x.days[s.date]??=empty()
+ if(!d.gym.some(e=>e.sessionId===s.id))d.gym.push({name:s.name,sets,min:val(f.get('min')),note:f.get('note'),sessionId:s.id})
+ },'Entreno guardado')
+ if(get(s.date).gym.some(e=>e.sessionId===s.id)){session=null;persistSession();page=0;day=s.date;render();scrollTo(0,0)}
+ },'Guardar entreno')
+}
+document.addEventListener('input',e=>{
+ let {set,key}=e.target.dataset
+ if(session&&set!=null&&['kg','reps'].includes(key)){session.rows[+set][key]=e.target.value;persistSession()}
+})
+
+recover()
 document.addEventListener('click',async e=>{let b=e.target.closest('[data-a]');if(!b||busy)return;let [a,k,i]=b.dataset.a.split(' ')
 switch(a){
+case 'begin':startSession(+k);break
+case 'mark':{let r=session.rows[k];if(!r.done&&!parsedRow(r))return alert('Revisa las repeticiones y la carga. Puedes dejar los kg en blanco.');r.done=!r.done;render();persistSession();break}
+case 'extra':if(session.rows.length<500){session.rows.splice(+k+1,0,{...session.rows[k],done:false});render();persistSession()}break
+case 'finish':finish();break
+case 'discard':if(confirm('¿Descartar las series de esta sesión? Tu rutina seguirá disponible.')){session=null;persistSession();goTrain()}break
 case 'page':page=+k;if(page===0)day=today();render();scrollTo(0,0);break
 case 'day':day=k;page=0;dlg.close();render();scrollTo(0,0);break
 case 'date':modal('Elegir fecha',field('Fecha','date',day,'date','required min="1900-01-01" max="2200-12-31"')+btn('day '+today(),'Volver a hoy','soft'),f=>{day=f.get('date');dlg.close();render()},'Ver fecha');break
